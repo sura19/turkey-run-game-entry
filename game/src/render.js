@@ -20,7 +20,7 @@ import { STATUS } from './world.js';
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 
-/** Five clouds, placed from the world's seed so they never jump around. */
+/** Nine clouds, placed from the world's seed so they never jump around. */
 function makeClouds(seed) {
   const clouds = [];
   let value = (seed >>> 0) || 1;
@@ -28,15 +28,59 @@ function makeClouds(seed) {
     value = (value * 1664525 + 1013904223) >>> 0;
     return value / 4294967296;
   };
-  for (let index = 0; index < 5; index += 1) {
+  for (let index = 0; index < 9; index += 1) {
     clouds.push({
       x: next() * VIEW.width,
-      y: 30 + next() * 90,
-      size: 34 + next() * 42,
+      // Clouds sit low as well as high, so the sky never reads empty.
+      y: 30 + next() * 210,
+      size: 30 + next() * 40,
       drift: 6 + next() * 10,
     });
   }
   return clouds;
+}
+
+/** Four distant birds, placed from the world's seed. */
+function makeBirds(seed) {
+  const birds = [];
+  let value = (seed >>> 0) || 1;
+  const next = () => {
+    value = (value * 1664525 + 1013904223) >>> 0;
+    return value / 4294967296;
+  };
+  for (let index = 0; index < 4; index += 1) {
+    birds.push({
+      x: next() * VIEW.width,
+      y: 70 + next() * 150,
+      size: 10 + next() * 8,
+      drift: 12 + next() * 10,
+      flap: next() * Math.PI * 2,
+    });
+  }
+  return birds;
+}
+
+/** Seven autumn leaves drifting down, placed from the world's seed. */
+function makeLeaves(seed) {
+  const leaves = [];
+  let value = (seed >>> 0) || 1;
+  const next = () => {
+    value = (value * 1664525 + 1013904223) >>> 0;
+    return value / 4294967296;
+  };
+  const colors = ['#e07830', '#d9a441', '#c96f2e'];
+  for (let index = 0; index < 7; index += 1) {
+    leaves.push({
+      x: next() * VIEW.width,
+      y: next() * 220,
+      size: 5 + next() * 4,
+      drift: 18 + next() * 22,
+      fall: 10 + next() * 12,
+      spin: next() * Math.PI * 2,
+      color: colors[index % colors.length],
+    });
+  }
+  return leaves;
 }
 
 /** A heart, drawn as two arcs and a point, for the lives in the HUD. */
@@ -222,11 +266,28 @@ function drawObstacle(ctx, obstacle) {
   const { x, y, width, height, kind } = obstacle;
   ctx.save();
   if (kind === 'fence') {
+    // A chunky split-rail fence with pointed posts, so it reads as a fence
+    // even when the frame is shrunk to a thumbnail.
     ctx.fillStyle = '#8a5a2b';
-    ctx.fillRect(x, y, 6, height);
-    ctx.fillRect(x + width - 6, y, 6, height);
-    ctx.fillRect(x, y + 10, width, 7);
-    ctx.fillRect(x, y + 30, width, 7);
+    ctx.fillRect(x, y + 6, 9, height - 6);
+    ctx.fillRect(x + width - 9, y + 6, 9, height - 6);
+    ctx.beginPath();
+    ctx.moveTo(x, y + 8);
+    ctx.lineTo(x + 4.5, y);
+    ctx.lineTo(x + 9, y + 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x + width - 9, y + 8);
+    ctx.lineTo(x + width - 4.5, y);
+    ctx.lineTo(x + width, y + 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillRect(x, y + 12, width, 10);
+    ctx.fillRect(x, y + 32, width, 10);
+    ctx.fillStyle = '#a06a35';
+    ctx.fillRect(x, y + 12, width, 3);
+    ctx.fillRect(x, y + 32, width, 3);
   } else if (kind === 'hay') {
     ctx.fillStyle = '#d9a441';
     ctx.beginPath();
@@ -315,24 +376,70 @@ function drawObstacle(ctx, obstacle) {
       ctx.fill();
     }
   } else if (kind === 'oven') {
-    ctx.fillStyle = '#8a8f98';
-    ctx.fillRect(x, y, width, height);
-    ctx.fillStyle = '#6a6f78';
-    ctx.fillRect(x, y, width, 10);
-    ctx.fillStyle = '#2a2f38';
-    ctx.fillRect(x + 12, y + 22, width - 24, height - 34);
-    ctx.fillStyle = '#ff9a3c';
-    ctx.fillRect(x + 18, y + 28, width - 36, 14);
+    // A hot oven, built to read as one at a glance: steel body on little
+    // feet, a control panel with knobs, a door with a handle, and a window
+    // glowing with fire.
+    ctx.fillStyle = '#3a2a1a';
+    ctx.fillRect(x + 8, y + height - 8, 10, 8);
+    ctx.fillRect(x + width - 18, y + height - 8, 10, 8);
+    ctx.fillStyle = '#7d838d';
+    ctx.fillRect(x, y, width, height - 8);
+    ctx.fillStyle = '#9aa0aa';
+    ctx.fillRect(x, y, width, 6);
+    // Control panel with four knobs.
+    ctx.fillStyle = '#5c616b';
+    ctx.fillRect(x, y + 6, width, 16);
     ctx.fillStyle = '#e8e8e8';
-    for (let index = 0; index < 3; index += 1) {
+    for (let index = 0; index < 4; index += 1) {
+      const kx = x + 16 + index * 22;
       ctx.beginPath();
-      ctx.arc(x + 22 + index * 16, y + 16, 3, 0, Math.PI * 2);
+      ctx.arc(kx, y + 14, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#2a2f38';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(kx, y + 14);
+      ctx.lineTo(kx + 3, y + 11);
+      ctx.stroke();
+    }
+    // Door with a fire window.
+    ctx.fillStyle = '#3a2a1a';
+    ctx.fillRect(x + 8, y + 28, width - 16, height - 40);
+    ctx.fillStyle = '#ff9a3c';
+    ctx.fillRect(x + 14, y + 34, width - 28, height - 52);
+    ctx.fillStyle = '#ffd94a';
+    for (let index = 0; index < 3; index += 1) {
+      const fx = x + 24 + index * 22;
+      ctx.beginPath();
+      ctx.moveTo(fx, y + height - 22);
+      ctx.quadraticCurveTo(fx - 7, y + height - 34, fx, y + height - 44);
+      ctx.quadraticCurveTo(fx + 7, y + height - 34, fx, y + height - 22);
       ctx.fill();
     }
+    // Handle bar above the door.
+    ctx.fillStyle = '#dfe6ee';
+    ctx.fillRect(x + 10, y + 24, width - 20, 5);
+    // Heat glow above the oven.
+    ctx.fillStyle = 'rgba(255,154,60,0.25)';
+    ctx.beginPath();
+    ctx.ellipse(x + width / 2, y - 4, width / 2, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
   } else if (kind === 'knife') {
+    // A carving knife rushing at the turkey: a dark-edged blade on a tilt,
+    // with a shadow on the floor and a speed streak behind it.
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.beginPath();
+    ctx.ellipse(x + width / 2, GROUND_Y + 3, width / 2, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(223,230,238,0.85)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x - 42, y + height / 2);
+    ctx.lineTo(x - 6, y + height / 2);
+    ctx.stroke();
     ctx.save();
     ctx.translate(x + width / 2, y + height / 2);
-    ctx.rotate(-0.12);
+    ctx.rotate(-0.18);
     ctx.fillStyle = '#dfe6ee';
     ctx.beginPath();
     ctx.moveTo(-width / 2 + 18, -8);
@@ -341,15 +448,12 @@ function drawObstacle(ctx, obstacle) {
     ctx.lineTo(-width / 2 + 18, 8);
     ctx.closePath();
     ctx.fill();
+    ctx.strokeStyle = '#5a6b7a';
+    ctx.lineWidth = 2;
+    ctx.stroke();
     ctx.fillStyle = '#3a2a1a';
     ctx.fillRect(-width / 2, -7, 20, 14);
     ctx.restore();
-    ctx.strokeStyle = 'rgba(223,230,238,0.7)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(x - 26, y + height / 2);
-    ctx.lineTo(x - 6, y + height / 2);
-    ctx.stroke();
   } else if (kind === 'pot') {
     ctx.fillStyle = '#3a3f47';
     ctx.beginPath();
@@ -515,7 +619,9 @@ function drawTitle(ctx, state) {
 function drawEnd(ctx, state) {
   const escaped = state.status === STATUS.ESCAPED;
   ctx.save();
-  ctx.fillStyle = escaped ? 'rgba(20,40,20,0.55)' : 'rgba(40,14,10,0.6)';
+  // A heavier veil than before, so the score text never fights the trees
+  // and farm behind it.
+  ctx.fillStyle = escaped ? 'rgba(20,40,20,0.68)' : 'rgba(40,14,10,0.74)';
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
   ctx.textAlign = 'center';
   ctx.font = `900 76px ${FONT}`;
@@ -538,7 +644,8 @@ function drawEnd(ctx, state) {
     drawTurkey(ctx, VIEW.width / 2 - 40, 220, 80, 84, state.time * 2, 'run');
   } else {
     drawFarmer(ctx, VIEW.width / 2 - 80, 236, state.time * 2, state.stage, false);
-    drawTurkey(ctx, VIEW.width / 2 + 30, 252, 62, 64, 0, 'stumble');
+    // The caught turkey, drawn bigger and centred where it was.
+    drawTurkey(ctx, VIEW.width / 2 + 23, 238, 76, 78, 0, 'stumble');
   }
   ctx.font = `800 24px ${FONT}`;
   ctx.fillText(`Score ${state.score}   ·   Distance ${Math.floor(state.distance)} m`, VIEW.width / 2, 372);
@@ -569,6 +676,10 @@ export function createRenderer(canvas) {
   const ctx = canvas.getContext('2d');
   let clouds = null;
   let cloudSeed = -1;
+  let birds = null;
+  let birdSeed = -1;
+  let leaves = null;
+  let leafSeed = -1;
 
   function drawBackground(state) {
     const palette = PALETTES[state.stage];
@@ -577,27 +688,68 @@ export function createRenderer(canvas) {
     gradient.addColorStop(1, palette.skyBottom);
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, VIEW.width, GROUND_Y + 2);
-    // The low autumn sun.
-    ctx.fillStyle = palette.sun;
-    ctx.beginPath();
-    ctx.arc(830, 84, 34, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(255,243,196,0.5)';
-    ctx.beginPath();
-    ctx.arc(830, 84, 48, 0, Math.PI * 2);
-    ctx.fill();
-    // Drifting clouds.
-    if (cloudSeed !== state.seed) {
-      clouds = makeClouds(state.seed);
-      cloudSeed = state.seed;
-    }
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    for (const cloud of clouds) {
-      const x = ((cloud.x - state.time * cloud.drift) % (VIEW.width + 160) + VIEW.width + 160) % (VIEW.width + 160) - 80;
+    // The low autumn sun, outdoors only — the kitchen wall has no sun.
+    if (state.stage !== 2) {
+      ctx.fillStyle = palette.sun;
       ctx.beginPath();
-      ctx.ellipse(x, cloud.y, cloud.size, cloud.size * 0.38, 0, 0, Math.PI * 2);
-      ctx.ellipse(x + cloud.size * 0.5, cloud.y + 6, cloud.size * 0.6, cloud.size * 0.3, 0, 0, Math.PI * 2);
+      ctx.arc(830, 84, 34, 0, Math.PI * 2);
       ctx.fill();
+      ctx.fillStyle = 'rgba(255,243,196,0.5)';
+      ctx.beginPath();
+      ctx.arc(830, 84, 48, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Drifting clouds, outdoors only.
+    if (state.stage !== 2) {
+      if (cloudSeed !== state.seed) {
+        clouds = makeClouds(state.seed);
+        cloudSeed = state.seed;
+      }
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      for (const cloud of clouds) {
+        const x = ((cloud.x - state.time * cloud.drift) % (VIEW.width + 160) + VIEW.width + 160) % (VIEW.width + 160) - 80;
+        ctx.beginPath();
+        ctx.ellipse(x, cloud.y, cloud.size, cloud.size * 0.38, 0, 0, Math.PI * 2);
+        ctx.ellipse(x + cloud.size * 0.5, cloud.y + 6, cloud.size * 0.6, cloud.size * 0.3, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    // Birds and falling leaves fill the open sky outdoors.
+    if (state.stage !== 2) {
+      if (birdSeed !== state.seed) {
+        birds = makeBirds(state.seed);
+        birdSeed = state.seed;
+      }
+      ctx.strokeStyle = 'rgba(90,60,30,0.55)';
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = 'round';
+      for (const bird of birds) {
+        const bx = (((bird.x - state.time * bird.drift) % (VIEW.width + 80)) + VIEW.width + 80) % (VIEW.width + 80) - 40;
+        const flap = Math.sin(state.time * 3 + bird.flap) * 4;
+        ctx.beginPath();
+        ctx.moveTo(bx - bird.size, bird.y + flap);
+        ctx.quadraticCurveTo(bx - bird.size * 0.4, bird.y - 4, bx, bird.y);
+        ctx.quadraticCurveTo(bx + bird.size * 0.4, bird.y - 4, bx + bird.size, bird.y + flap);
+        ctx.stroke();
+      }
+      if (leafSeed !== state.seed) {
+        leaves = makeLeaves(state.seed);
+        leafSeed = state.seed;
+      }
+      for (const leaf of leaves) {
+        const lx = (((leaf.x - state.time * leaf.drift) % (VIEW.width + 40)) + VIEW.width + 40) % (VIEW.width + 40) - 20;
+        const ly = 40 + ((leaf.y + state.time * leaf.fall) % 240);
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate(Math.sin(state.time * 2 + leaf.spin) * 0.6);
+        ctx.globalAlpha = 0.85;
+        ctx.fillStyle = leaf.color;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, leaf.size, leaf.size * 0.55, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
     }
     // The far silhouette: a barn, trees, or the farmhouse in the kitchen.
     ctx.fillStyle = palette.far;
@@ -611,6 +763,19 @@ export function createRenderer(canvas) {
       ctx.fill();
       ctx.fillStyle = '#5a3a22';
       ctx.fillRect(102, 400, 36, 70);
+      // Distant trees and haystacks fill the horizon right of the barn.
+      ctx.fillStyle = palette.far;
+      for (const [tx, tr] of [[740, 44], [880, 34]]) {
+        ctx.beginPath();
+        ctx.arc(tx, GROUND_Y - tr - 8, tr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(tx - 6, GROUND_Y - tr - 8, 12, tr + 8);
+      }
+      for (const hx of [360, 560, 900]) {
+        ctx.beginPath();
+        ctx.ellipse(hx, GROUND_Y - 12, 26, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
     } else if (state.stage === 1) {
       for (let index = 0; index < 4; index += 1) {
         const tx = 90 + index * 220;
@@ -619,28 +784,135 @@ export function createRenderer(canvas) {
         ctx.fill();
         ctx.fillRect(tx - 8, 380, 16, 90);
       }
+      // Low bushes between the trees.
+      for (const bx of [200, 420, 640, 860]) {
+        ctx.beginPath();
+        ctx.arc(bx, GROUND_Y - 10, 22, 0, Math.PI * 2);
+        ctx.fill();
+      }
     } else {
-      // The kitchen, indoors: a big window onto the evening sky, a shelf
-      // of pots above the counter, and the warm wall behind the run.
-      ctx.fillStyle = '#7a4a2e';
-      ctx.fillRect(640, 200, 240, 16);
-      ctx.fillStyle = '#3a2a1a';
-      ctx.fillRect(660, 216, 14, 60);
-      ctx.fillRect(700, 216, 40, 26);
-      ctx.fillRect(752, 216, 30, 40);
-      ctx.fillRect(796, 216, 46, 30);
-      ctx.strokeStyle = '#5a3a22';
-      ctx.lineWidth = 8;
-      ctx.strokeRect(96, 120, 220, 180);
-      ctx.fillStyle = palette.skyBottom;
-      ctx.fillRect(104, 128, 204, 164);
-      ctx.fillStyle = '#ff9a3c';
+      // The kitchen, indoors: a window with curtains onto the evening, a
+      // shelf of pots and plates, a wreath, and a tiled backsplash, so the
+      // wall reads as a kitchen at a glance.
+      // Tiled backsplash along the wall above the floor.
+      ctx.fillStyle = '#f0e0c8';
+      ctx.fillRect(0, GROUND_Y - 46, VIEW.width, 46);
+      ctx.strokeStyle = 'rgba(120,80,40,0.35)';
+      ctx.lineWidth = 2;
+      for (let x = 0; x <= VIEW.width; x += 46) {
+        ctx.beginPath();
+        ctx.moveTo(x, GROUND_Y - 46);
+        ctx.lineTo(x, GROUND_Y);
+        ctx.stroke();
+      }
       ctx.beginPath();
-      ctx.arc(150, 240, 26, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.moveTo(0, GROUND_Y - 23);
+      ctx.lineTo(VIEW.width, GROUND_Y - 23);
+      ctx.stroke();
+      // The window: frame, dusk view, mullions, curtains, sill.
+      ctx.fillStyle = '#f7b267';
+      ctx.fillRect(101, 125, 210, 170);
       ctx.fillStyle = '#8a5a3b';
       ctx.beginPath();
-      ctx.arc(280, 260, 34, 0, Math.PI * 2);
+      ctx.moveTo(101, 295);
+      ctx.lineTo(150, 245);
+      ctx.lineTo(200, 295);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(270, 270, 26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(264, 270, 12, 25);
+      ctx.fillStyle = '#ff9a3c';
+      ctx.beginPath();
+      ctx.arc(258, 158, 20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f5f0e6';
+      ctx.fillRect(201, 125, 10, 170);
+      ctx.fillRect(101, 205, 210, 10);
+      ctx.strokeStyle = '#5a3a22';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(96, 120, 220, 180);
+      ctx.fillStyle = '#c93b2e';
+      ctx.beginPath();
+      ctx.moveTo(96, 120);
+      ctx.lineTo(132, 120);
+      ctx.lineTo(124, 300);
+      ctx.lineTo(96, 300);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(316, 120);
+      ctx.lineTo(280, 120);
+      ctx.lineTo(288, 300);
+      ctx.lineTo(316, 300);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#f5f0e6';
+      ctx.fillRect(88, 300, 236, 12);
+      // An autumn wreath fills the bare wall between window and shelf.
+      ctx.strokeStyle = '#4a7a2e';
+      ctx.lineWidth = 12;
+      ctx.beginPath();
+      ctx.arc(480, 190, 32, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#e07830';
+      for (let index = 0; index < 6; index += 1) {
+        const a = (index * Math.PI) / 3;
+        ctx.beginPath();
+        ctx.arc(480 + Math.cos(a) * 32, 190 + Math.sin(a) * 32, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#c93b2e';
+      ctx.beginPath();
+      ctx.arc(480, 222, 7, 0, Math.PI * 2);
+      ctx.fill();
+      // The shelf: plates and a jug on top, a copper pot and a pan hung
+      // below it on hooks.
+      ctx.fillStyle = '#7a4a2e';
+      ctx.fillRect(640, 200, 240, 16);
+      ctx.fillStyle = '#a06a35';
+      ctx.fillRect(640, 200, 240, 4);
+      ctx.fillStyle = '#f5f0e6';
+      for (let index = 0; index < 3; index += 1) {
+        ctx.beginPath();
+        ctx.ellipse(716 + index * 14, 188, 5, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#f5f0e6';
+      ctx.fillRect(800, 168, 26, 32);
+      ctx.fillStyle = '#d94f3d';
+      ctx.fillRect(800, 168, 26, 6);
+      ctx.beginPath();
+      ctx.moveTo(826, 176);
+      ctx.lineTo(838, 184);
+      ctx.lineTo(826, 192);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#3a2a1a';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(676, 216);
+      ctx.lineTo(676, 232);
+      ctx.moveTo(760, 216);
+      ctx.lineTo(760, 232);
+      ctx.stroke();
+      ctx.fillStyle = '#c97e4a';
+      ctx.beginPath();
+      ctx.ellipse(676, 248, 20, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(656, 232, 40, 10);
+      ctx.fillStyle = '#e8a33d';
+      ctx.beginPath();
+      ctx.ellipse(676, 234, 16, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#3a3f47';
+      ctx.beginPath();
+      ctx.arc(760, 250, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#6a6f78';
+      ctx.beginPath();
+      ctx.arc(760, 250, 12, 0, Math.PI * 2);
       ctx.fill();
     }
     // The ground, with a scrolling dirt path.
@@ -656,10 +928,12 @@ export function createRenderer(canvas) {
       ctx.fill();
     }
     if (state.stage === 2) {
-      ctx.fillStyle = 'rgba(255,255,255,0.16)';
+      // Kitchen floor tiles: a clear grid, so the floor reads as tiles.
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
       for (let x = 0; x < VIEW.width; x += 64) {
         ctx.fillRect(x, GROUND_Y + 2, 2, VIEW.height - GROUND_Y - 2);
       }
+      ctx.fillRect(0, GROUND_Y + 34, VIEW.width, 2);
     }
   }
 
@@ -680,14 +954,24 @@ export function createRenderer(canvas) {
     ctx.globalAlpha = 1;
 
     const turkey = state.turkey;
-    const farmerX = turkey.x - state.farmerGap - 74;
+    // The farmer is drawn clamped inside the frame: only the drawn
+    // position is clamped, the chase gap in the world is untouched, so
+    // he is never half cut off by the left edge.
+    const farmerX = Math.max(8, turkey.x - state.farmerGap - 74);
     drawFarmer(ctx, farmerX, GROUND_Y - 82, turkey.runPhase, state.stage, state.farmerGap < FARMER.warningGap);
 
     // The turkey flashes while it is invulnerable after a hit.
     const flashing = turkey.invulnerableTimer > 0 && Math.floor(state.time * 12) % 2 === 0;
     if (!flashing) {
       const pose = turkey.stumbleTimer > 0 ? 'stumble' : !turkey.grounded ? 'jump' : turkey.ducking ? 'duck' : 'run';
-      drawTurkey(ctx, turkey.x, turkey.y, turkey.width, turkey.height, turkey.runPhase, pose);
+      // The turkey is drawn 1.45x bigger than its hitbox, anchored on the
+      // box's bottom-centre so its feet stay where the physics puts them.
+      const turkeyScale = 1.45;
+      const drawnWidth = turkey.width * turkeyScale;
+      const drawnHeight = 64 * turkeyScale;
+      const drawnX = turkey.x + turkey.width / 2 - drawnWidth / 2;
+      const drawnY = turkey.y + turkey.height - drawnHeight;
+      drawTurkey(ctx, drawnX, drawnY, drawnWidth, drawnHeight, turkey.runPhase, pose);
     }
 
     if (state.status === STATUS.PLAY || state.status === STATUS.PAUSED) drawHud(ctx, state);

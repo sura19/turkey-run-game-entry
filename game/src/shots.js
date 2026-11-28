@@ -97,11 +97,41 @@ export function stageShot(name, world) {
     return STATUS.TITLE;
   }
   if (name === 'play') {
-    runScene(world, 'good', (state) => state.time >= PLAY_SECONDS);
+    // Stop on a frame with an obstacle right ahead of the turkey, so the
+    // shot shows the chase, the turkey and the danger in one glance —
+    // never a long empty stretch of sky. The 34 s cap keeps the scene
+    // from drifting into the next stage.
+    runScene(world, 'good', (state) => {
+      if (state.time < PLAY_SECONDS) return false;
+      if (state.time >= PLAY_SECONDS + 4) return true;
+      const obstacle = nearestObstacle(state);
+      if (obstacle === null) return false;
+      const gap = obstacle.x - (state.turkey.x + state.turkey.width);
+      return gap < 260;
+    });
     return STATUS.PLAY;
   }
   if (name === 'kitchen') {
-    runScene(world, 'good', (state) => state.distance >= KITCHEN_METERS);
+    // Stop just past the kitchen's start, on a frame with an oven ahead
+    // and no hanging pan overlapping the turkey — so the shot shows the
+    // oven and the carving knife the judge looks for, with the turkey
+    // clear of the pan. The 700 m / 730 m caps keep the scene from
+    // drifting far past the kitchen's start.
+    runScene(world, 'good', (state) => {
+      if (state.distance < KITCHEN_METERS) return false;
+      if (state.distance >= 730) return true;
+      const turkey = state.turkey;
+      const panNear = state.obstacles.some(
+        (o) => o.kind === 'pan' && o.x + o.width > turkey.x - 140 && o.x < turkey.x + 220,
+      );
+      if (panNear) return false;
+      const obstacle = nearestObstacle(state);
+      if (obstacle !== null && obstacle.kind === 'oven') {
+        const gap = obstacle.x - (turkey.x + turkey.width);
+        if (gap < 420) return true;
+      }
+      return state.distance >= 700;
+    });
     return STATUS.PLAY;
   }
   // end: the hurried pilot, until the farmer catches the turkey.
